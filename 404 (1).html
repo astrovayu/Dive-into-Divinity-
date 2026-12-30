@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found | AstroVayu</title>
+<link rel="icon" href="/Dive-into-Divinity-/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 1. THE LOOK: change these colours to repaint the page */
+:root{--night:#04051c;--gold:#ebc47a;--button:#cfa052;--text:#f4ead2}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--night);color:var(--text);overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+main{position:fixed;left:0;right:0;bottom:max(7vh,28px);padding:0 20px;text-align:center;pointer-events:none;font:400 18px/1.5 Mukta,sans-serif}
+h1{font:400 clamp(30px,6vw,58px)/1.15 Marcellus,serif;color:var(--gold);text-wrap:balance;text-shadow:0 2px 18px #000}
+p{margin:8px auto 22px;max-width:36ch;text-shadow:0 1px 10px #000}
+a{pointer-events:auto;display:inline-block;padding:13px 28px;border-radius:3px;background:var(--button);color:#130a2b;font-weight:700;text-decoration:none}
+a:hover{background:#ffd98c}a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="lake" aria-hidden="true"></canvas>
+<main>
+  <h1>This path has gone dark</h1>
+  <p>The page is not here. Tap the water to light a lamp, or let us take you home.</p>
+  <a href="/Dive-into-Divinity-/">Return to the temple</a>
+</main>
+<script>
+// 2. THE ACTION
+const cv = document.getElementById('lake'), c = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mirror = document.createElement('canvas'), m = mirror.getContext('2d');
+let W, H, shore, size, stars = [], lamps = [];
+
+// Runs at the start and whenever the screen changes size
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 1.75);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+  mirror.width = cv.width; mirror.height = Math.ceil(H * .47 * d);
+  shore = H * .47;                               // where the sky meets the water
+  size = Math.min(W * .36, H * .30);             // height of the 404
+  stars = Array.from({length: 130}, () => [Math.random() * W, Math.random() ** 1.4 * shore, Math.random()]);
+  if (!lamps.length) for (let i = 0; i < 9; i++) addLamp(Math.random() * W, shore + H * (.03 + Math.random() * .15), 1);
+  if (still) draw(1000);
+}
+function addLamp(x, y, lit = 0) {
+  lamps.push({x, y, lit, seed: Math.random() * 9});
+  if (lamps.length > 40) lamps.shift();
+  lamps.sort((a, b) => a.y - b.y);               // near lamps are painted last
+}
+
+// A flame is three soft drops of light, one inside another
+function flame(x, y, s, t, seed, on = 1) {
+  const sway = Math.sin(t * 6 + seed) * .10 + Math.sin(t * 13 + seed * 2) * .05, tall = 1 + Math.sin(t * 9 + seed) * .07;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on;
+  const g = c.createRadialGradient(x, y - s * .5, 0, x, y - s * .5, s * 3.4);
+  g.addColorStop(0, 'rgba(255,170,80,.55)'); g.addColorStop(.3, 'rgba(255,120,40,.16)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+  c.fillStyle = g; c.fillRect(x - s * 3.4, y - s * 4, s * 6.8, s * 7);
+  for (const [w, h, col] of [[.30, 1.25, 'rgba(255,110,20,.75)'], [.20, 1, 'rgba(255,190,80,.9)'], [.10, .62, 'rgba(255,250,220,1)']]) {
+    c.fillStyle = col; c.beginPath(); c.moveTo(x, y);
+    c.bezierCurveTo(x - s * w * 1.5, y - s * h * .35, x - s * w * .4, y - s * h * .7, x + s * sway * h, y - s * h * tall);
+    c.bezierCurveTo(x + s * w * .7, y - s * h * .7, x + s * w * 1.5, y - s * h * .35, x, y); c.fill();
+  }
+  c.restore();
+}
+// A clay or brass bowl, lit from above by its own flame
+function bowl(x, y, w, brass) {
+  const g = c.createLinearGradient(x - w, 0, x + w, 0);
+  (brass ? ['#4a2c0c', '#d9a24a', '#fff0c0', '#c98f3a', '#3a2008'] : ['#2a0f06', '#a3481f', '#e08a4a', '#8a3a18', '#1e0a04']).forEach((k, i) => g.addColorStop(i / 4, k));
+  c.fillStyle = g; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * .7, y + w * .62, x, y + w * .62); c.quadraticCurveTo(x + w * .7, y + w * .62, x + w, y); c.fill();
+  c.fillStyle = brass ? '#7a4a14' : '#4a1c0a'; c.beginPath(); c.ellipse(x, y, w, w * .2, 0, 0, 7); c.fill();
+  c.fillStyle = '#ffb347'; c.globalAlpha = .75; c.beginPath(); c.ellipse(x, y + w * .02, w * .78, w * .12, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+}
+
+function draw(ms) {
+  const t = ms / 1000;
+  // sky, stars and moon
+  let g = c.createLinearGradient(0, 0, 0, shore); g.addColorStop(0, '#03041a'); g.addColorStop(.7, '#0d1440'); g.addColorStop(1, '#2a1a3c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (const [x, y, r] of stars) { c.fillStyle = `rgba(225,232,255,${.25 + .55 * Math.abs(Math.sin(t * .7 + r * 40))})`; c.fillRect(x, y, r * 1.8, r * 1.8); }
+  const mx = W * .82, my = H * .12, mr = Math.min(W, H) * .045; g = c.createRadialGradient(mx, my, mr * .8, mx, my, mr * 6);
+  g.addColorStop(0, 'rgba(255,240,205,.35)'); g.addColorStop(1, 'rgba(255,240,205,0)'); c.fillStyle = g; c.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+  c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+  // far hills
+  c.fillStyle = '#0a0c26'; c.beginPath(); c.moveTo(0, shore); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, shore - H * .035 - Math.sin(x * .006 + 1) * H * .018 - Math.sin(x * .017) * H * .009); c.lineTo(W, shore); c.fill();
+  // 4 (diya) 4
+  const base = shore - H * .012, gap = size * .60;
+  c.font = `${size}px Marcellus, serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  g = c.createLinearGradient(0, base - size * .72, 0, base); [['#8a5a22', 0], ['#f7dc9a', .22], ['#c58d3c', .5], ['#ffe9b4', .72], ['#7a4a18', 1]].forEach(([k, p]) => g.addColorStop(p, k));
+  for (const s of [-1, 1]) { c.fillStyle = '#1c0d05'; c.fillText('4', W / 2 + s * gap + size * .012, base + size * .014); c.fillStyle = g; c.fillText('4', W / 2 + s * gap, base); }
+  bowl(W / 2, base - size * .235, size * .29, true); flame(W / 2, base - size * .235, size * .44, t, 1);
+  // the water: take one photo of the sky, then lay it upside down in thin wavy strips
+  m.drawImage(cv, 0, 0);
+  const k = cv.width / W, depth = H - shore;
+  for (let y = 0; y < depth; y += 3) {
+    const far = y / depth, wave = Math.sin(y * .28 / (1 + far * 2.4) - t * 2.1) * (1 + far * 13) + Math.sin(y * .09 + t * 1.3) * (1 + far * 6);
+    const from = Math.max(0, shore - y * 1.02 - 4 + Math.sin(y * .5 - t * 3) * far * 5);
+    c.drawImage(mirror, 0, from * k, cv.width, 3 * k, wave - 24, shore + y, W + 48, 3.6);
+  }
+  g = c.createLinearGradient(0, shore, 0, H); g.addColorStop(0, 'rgba(4,10,34,.25)'); g.addColorStop(1, 'rgba(3,5,24,.93)'); c.fillStyle = g; c.fillRect(0, shore, W, depth);
+  // floating lamps, bigger when nearer
+  for (const l of lamps) {
+    l.lit = Math.min(1, l.lit + .03); if (!still) l.x += .12 + (l.y - shore) / depth * .22; if (l.x > W + 60) l.x = -60;
+    const s = 7 + (l.y - shore) / depth * 26, y = l.y + Math.sin(t * 1.4 + l.seed) * s * .08;
+    c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 1; i < 9; i++) { c.fillStyle = `rgba(255,140,50,${.17 * (1 - i / 9) * l.lit})`; c.beginPath(); c.ellipse(l.x + Math.sin(t * 3 + i * 1.7 + l.seed) * s * .22, y + s * (.5 + i * .34), s * (.75 - i * .05), s * .13, 0, 0, 7); c.fill(); } c.restore();
+    bowl(l.x, y, s, false); flame(l.x, y, s * 1.35, t, l.seed, l.lit);
+  }
+  if (!still) requestAnimationFrame(draw);
+}
+
+addEventListener('resize', resize);
+addEventListener('pointerdown', e => { if (e.clientY > shore && !e.target.closest('a')) { addLamp(e.clientX, e.clientY); if (still) draw(1000); } });
+resize();
+document.fonts?.ready.then(() => still && draw(1000));
+if (!still) requestAnimationFrame(draw);
+</script>
+</body>
+</html>
